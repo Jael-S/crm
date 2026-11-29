@@ -1,6 +1,11 @@
 import '../css/app.css';
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
+import { asset } from './utils/asset';
+
+if (typeof window !== 'undefined') {
+    window.asset = asset;
+}
 
 const appName = import.meta.env.VITE_APP_NAME || 'CRM EDUCATIVO';
 

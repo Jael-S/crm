@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { asset } from '@/utils/asset';
 import {
   Layers,
   ArrowRight,
@@ -47,17 +48,17 @@ export default function Landing({ programas = [], modulos = [], descuentos = [],
   // 1. Hero Background Carousel (Cambia cada 4 segundos con efecto Ken Burns)
   const heroImages = [
     {
-      url: '/images/landing/crm5.webp',
+      url: asset('/images/landing/crm5.webp'),
       tag: 'MÓDULO 236 · FICCT UAGRM',
       caption: 'Plataforma CRM y Gestión Académica',
     },
     {
-      url: '/images/landing/crm6.jpg',
+      url: asset('/images/landing/crm6.jpg'),
       tag: 'ANALÍTICA DE CONVERSIÓN & TRAZABILIDAD',
       caption: 'Modelado Predictivo y Visualización de Métricas',
     },
     {
-      url: '/images/landing/crm.jpg',
+      url: asset('/images/landing/crm.jpg'),
       tag: 'OFERTA Y MATRICULACIÓN EN LÍNEA',
       caption: 'Integración Sincrónica con Proyecto 2',
     },
@@ -81,28 +82,28 @@ export default function Landing({ programas = [], modulos = [], descuentos = [],
       title: 'Embudo Kanban 6 Etapas',
       badge: 'TRAZABILIDAD',
       resumen: 'Visualización inmediata del avance comercial desde Nuevo hasta Convertido.',
-      imagen: '/images/landing/kanban.png',
+      imagen: asset('/images/landing/kanban.png'),
     },
     {
       id: 'round-robin',
       title: 'Reparto Round Robin',
       badge: 'AUTOMATIZACIÓN',
       resumen: 'Distribución balanceada de prospectos entre asesores comerciales activos.',
-      imagen: '/images/landing/crm2.jpg',
+      imagen: asset('/images/landing/crm2.jpg'),
     },
     {
       id: 'proyecto2',
       title: 'Integración REST Proyecto 2',
       badge: 'MATRÍCULA SÍNCRONA',
       resumen: 'Handshake HTTP inmediato para formalizar la inscripción en el microservicio académico.',
-      imagen: '/images/landing/crm3.jpg',
+      imagen: asset('/images/landing/crm3.jpg'),
     },
     {
       id: 'pagos',
       title: 'Conciliación de Comprobantes',
       badge: 'AUDITORÍA CONTABLE',
       resumen: 'Cola de verificación de transferencias y depósitos con confirmación en un clic.',
-      imagen: '/images/landing/crm4.webp',
+      imagen: asset('/images/landing/crm4.webp'),
     },
   ];
 
@@ -125,7 +126,7 @@ export default function Landing({ programas = [], modulos = [], descuentos = [],
         'Bitácora inmutable con auditoría cronológica de cada cambio de etapa.',
         'Consistencia estricta en 19 tablas de negocio relacionales.',
       ],
-      imagen: '/images/landing/crm5.webp',
+      imagen: asset('/images/landing/crm5.webp'),
       badge: 'PostgreSQL · Concurrencia MVCC',
     },
     {
@@ -136,7 +137,7 @@ export default function Landing({ programas = [], modulos = [], descuentos = [],
         'Cola de revisión contable para comprobantes bancarios.',
         'Formalización de expedientes con cédula, fecha de nacimiento y ciudad.',
       ],
-      imagen: '/images/landing/kanban.png',
+      imagen: asset('/images/landing/kanban.png'),
       badge: 'Kanban · Reglas de Negocio',
     },
     {
@@ -147,7 +148,7 @@ export default function Landing({ programas = [], modulos = [], descuentos = [],
         'Cumplimiento de estándares de contraste WCAG y escalado de fuente A- / A+.',
         'Renderizado reactivo con Inertia.js y cero recargas pesadas.',
       ],
-      imagen: '/images/landing/crm6.jpg',
+      imagen: asset('/images/landing/crm6.jpg'),
       badge: 'Inertia.js · React · Tailwind',
     },
   ];
@@ -230,7 +231,7 @@ export default function Landing({ programas = [], modulos = [], descuentos = [],
       nombre: 'Nataly Vanessa Martínez Martínez',
       rol: 'Co-Fundadora & Product Manager',
       enfoque: 'Arquitectura Backend, Integración REST Proyecto 2 & Lógica Transaccional',
-      foto: '/images/team/nataly.jpg',
+      foto: asset('/images/team/nataly.jpg'),
       iniciales: 'NM',
       especialidades: ['LARAVEL', 'POSTGRESQL', 'API REST', 'ARQUITECTURA'],
     },
@@ -238,7 +239,7 @@ export default function Landing({ programas = [], modulos = [], descuentos = [],
       nombre: 'Jael Mamani Sandoval',
       rol: 'Co-Fundadora & Lead de Calidad (SQA Lead)',
       enfoque: 'Arquitectura Frontend, Experiencia de Usuario & Accesibilidad Multi-Público',
-      foto: '/images/team/jael.jpg',
+      foto: asset('/images/team/jael.jpg'),
       iniciales: 'JM',
       especialidades: ['REACT', 'INERTIA', 'ACCESIBILIDAD WCAG', 'UX/UI'],
     },
@@ -246,7 +247,7 @@ export default function Landing({ programas = [], modulos = [], descuentos = [],
       nombre: 'Nicol Melany Guairaje Herbas',
       rol: 'Co-Fundadora & Coordinadora de Operaciones',
       enfoque: 'Modelado Relacional de Datos, Auditoría Transaccional y Flujos de Conversión',
-      foto: '/images/team/nicol.jpeg',
+      foto: asset('/images/team/nicol.jpeg'),
       iniciales: 'NG',
       especialidades: ['MODELADO RELACIONAL', 'BITÁCORA', 'ROUND ROBIN', 'PROCESOS'],
     },
@@ -270,17 +271,9 @@ export default function Landing({ programas = [], modulos = [], descuentos = [],
             <Link href="/" className="flex items-center gap-3 group">
               <div className="h-11 sm:h-12 w-auto p-1 bg-white rounded-lg shadow-sm flex items-center justify-center transition-transform group-hover:scale-105">
                 <img
-                  src="/images/unexo4.jpeg"
+                  src={asset('/images/unexo4.jpeg')}
                   alt="Logo UNEXO"
                   className="h-full w-auto object-contain"
-                />
-              </div>
-
-              <div className="h-10 w-auto hidden sm:flex items-center border-l border-white/20 pl-3">
-                <img
-                  src="/images/FICCT.png"
-                  alt="Escudo FICCT UAGRM"
-                  className="h-8 w-auto object-contain drop-shadow"
                 />
               </div>
 
@@ -744,7 +737,7 @@ export default function Landing({ programas = [], modulos = [], descuentos = [],
               >
                 <div className="relative h-44 overflow-hidden border-b border-white/10">
                   <img
-                    src={item.imagen || '/images/landing/hero-analytics.jpg'}
+                    src={item.imagen ? asset(item.imagen) : asset('/images/landing/hero-analytics.jpg')}
                     alt={item.nombre}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 brightness-85"
                   />
@@ -903,7 +896,7 @@ export default function Landing({ programas = [], modulos = [], descuentos = [],
                 {/* Cabecera del Formulario con LOGO UNEXO visible */}
                 <div className="flex items-center gap-4 pb-6 mb-6 border-b border-white/10">
                   <div className="h-14 w-auto p-1.5 bg-white rounded-xl shadow-md shrink-0 flex items-center justify-center">
-                    <img src="/images/unexo4.jpeg" alt="Logo UNEXO" className="h-full w-auto object-contain" />
+                    <img src={asset('/images/unexo4.jpeg')} alt="Logo UNEXO" className="h-full w-auto object-contain" />
                   </div>
                   <div>
                     <h3 className="text-xl sm:text-2xl font-black uppercase text-white leading-tight">
@@ -1109,9 +1102,8 @@ export default function Landing({ programas = [], modulos = [], descuentos = [],
             <div className="lg:col-span-2 space-y-4">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-auto p-1 bg-white rounded-lg">
-                  <img src="/images/unexo4.jpeg" alt="UNEXO" className="h-full w-auto object-contain" />
+                  <img src={asset('/images/unexo4.jpeg')} alt="UNEXO" className="h-full w-auto object-contain" />
                 </div>
-                <img src="/images/FICCT.png" alt="FICCT" className="h-9 w-auto object-contain" />
                 <span className="font-black text-sm tracking-wider uppercase text-white">
                   UNEXO · FICCT UAGRM
                 </span>

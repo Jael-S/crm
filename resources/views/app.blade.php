@@ -3,12 +3,16 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="/favicon-32x32.png?v=unexo3">
-    <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico?v=unexo3">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=unexo3">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=unexo3">
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=unexo3">
+    <link rel="icon" type="image/png" href="{{ asset('favicon-32x32.png') }}?v=unexo3">
+    <link rel="shortcut icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=unexo3">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}?v=unexo3">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}?v=unexo3">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}?v=unexo3">
     <title inertia>{{ config('app.name', 'CRM EDUCATIVO') }}</title>
+
+    <script>
+        window.__ASSET_BASE__ = "{{ asset('') }}";
+    </script>
 
     <!-- Google Fonts Multi-Tema: Lora (Adultos), Plus Jakarta Sans (Jóvenes), Quicksand & Nunito (Niños) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

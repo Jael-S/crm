@@ -24,16 +24,36 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Manejo resiliente de caídas de Base de Datos para defensas
-        $exceptions->render(function (\Illuminate\Database\QueryException $e, Request $request) {
-            $code = $e->getCode();
+        // Manejo resiliente de caídas y timeouts de Base de Datos para defensas
+        $dbHandler = function (\Throwable $e, Request $request) {
+            $errLower = strtolower($e->getMessage());
+            $isTimeout = str_contains($errLower, 'timeout')
+                || str_contains($errLower, 'timed out')
+                || str_contains($errLower, '08006')
+                || str_contains($errLower, 'connection refused')
+                || str_contains($errLower, 'could not connect')
+                || str_contains($errLower, 'terminating connection')
+                || str_contains($errLower, 'canceling statement');
+
+            // Log crítico detallado para diagnóstico inmediato
+            \Illuminate\Support\Facades\Log::error("[DATABASE_ERROR_MONITOR] " . ($isTimeout ? "[TIMEOUT_DETECTADO] " : "") . $e->getMessage(), [
+                'is_timeout' => $isTimeout,
+                'code' => $e->getCode(),
+                'ip' => $request->ip(),
+                'url' => $request->fullUrl(),
+                'method' => $request->method(),
+                'timestamp' => now()->toIso8601String(),
+            ]);
+
+            $code = (string) $e->getCode();
             $msg = 'Fallo en la operación con la base de datos PostgreSQL.';
-            if ($code === '23505') {
+
+            if ($isTimeout) {
+                $msg = 'Base de datos ocupada o tiempo de espera agotado (Time Out). Por favor recargue la página en unos momentos.';
+            } elseif ($code === '23505') {
                 $msg = 'Conflicto de registro duplicado o clave única en la base de datos.';
             } elseif ($code === '23503') {
                 $msg = 'No es posible realizar la acción por restricción de integridad referencial (registros vinculados).';
-            } elseif (str_contains($e->getMessage(), 'Connection refused') || str_contains($e->getMessage(), 'conectar')) {
-                $msg = 'Fallo de conexión con PostgreSQL. Verifique que el servicio esté activo.';
             }
 
             if ($request->is('api/*') || $request->wantsJson()) {
@@ -45,6 +65,14 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return back()->with('error', $msg . (config('app.debug') ? ' [Detalle: ' . $e->getMessage() . ']' : ''));
+        };
+
+        $exceptions->render(function (\Illuminate\Database\QueryException $e, Request $request) use ($dbHandler) {
+            return $dbHandler($e, $request);
+        });
+
+        $exceptions->render(function (\PDOException $e, Request $request) use ($dbHandler) {
+            return $dbHandler($e, $request);
         });
 
         // Manejo controlado de registro no encontrado (evitar pantalla 404/500 genérica)

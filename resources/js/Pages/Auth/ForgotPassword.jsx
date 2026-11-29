@@ -2,6 +2,7 @@ import React from 'react';
 import { useForm, Head, Link, usePage } from '@inertiajs/react';
 import { Mail, ArrowLeft, CheckCircle2, AlertCircle } from 'lucide-react';
 import Button from '@/Shared/Button';
+import { asset } from '@/utils/asset';
 
 export default function ForgotPassword() {
   const { flash } = usePage().props;
@@ -22,7 +23,7 @@ export default function ForgotPassword() {
         {/* Logo Oficial UNEXO */}
         <div className="flex justify-center items-center gap-3">
           <img
-            src="/images/unexo3.png"
+            src={asset('/images/unexo3.png')}
             alt="Logo UNEXO"
             className="h-12 w-auto object-contain drop-shadow-sm"
           />

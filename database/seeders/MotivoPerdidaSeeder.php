@@ -9,7 +9,7 @@ class MotivoPerdidaSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::table('motivos_perdida')->insert([
+        DB::table('motivos_perdida')->insertOrIgnore([
             ['id_motivo' => 1, 'nombre' => 'Factor económico'],
             ['id_motivo' => 2, 'nombre' => 'Horario no disponible'],
             ['id_motivo' => 3, 'nombre' => 'Ya no interesado'],

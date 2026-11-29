@@ -4,14 +4,6 @@ Sistema de Gestion de Relaciones con Clientes (CRM) especializado en la captacio
 
 ---
 
-## Descripcion General del Proyecto
-
-El CRM Educativo UNEXO centraliza el ciclo de vida completo del postulante universitario, desde el primer contacto en canales digitales (Facebook, WhatsApp, portal web, referidos o LinkedIn) hasta su formalizacion como estudiante matriculado en las cohortes activas del sistema academico externo (INF513 Proyecto 2).
-
-El diseno esta fundamentado en una arquitectura de monolito modular basada en Laravel e Inertia.js, combinando la solidez transaccional del backend en PHP con la fluidez y reactividad de React en el cliente, bajo estrictas normas de control de acceso basado en roles (RBAC).
-
----
-
 ## Stack Tecnologico y Arquitectura
 
 - Backend: Laravel 12 (PHP 8.3+)

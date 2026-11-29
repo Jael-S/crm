@@ -21,11 +21,15 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PublicRegistrationController;
+use App\Http\Controllers\LeadEstadoController;
 
 // Paso 6: Landing Page Corporativa FICCT en Raíz (/) y Captación Libre
 Route::get('/', [PublicRegistrationController::class, 'landing'])->name('landing');
 Route::get('/registro', [PublicRegistrationController::class, 'showForm'])->name('registro.form');
 Route::post('/registro', [PublicRegistrationController::class, 'register'])->name('registro.submit');
+
+// Seguimiento público del postulante mediante token (sin credenciales)
+Route::get('/estado/{token}', [LeadEstadoController::class, 'show'])->name('lead.estado');
 
 // Rutas Públicas (Auth)
 Route::middleware('guest')->group(function () {
@@ -172,5 +176,17 @@ Route::middleware('auth')->group(function () {
 
         // Subir Comprobante de Pago
         Route::post('/leads/{id}/comprobantes', [PaymentController::class, 'store'])->whereNumber('id')->name('leads.comprobantes.store');
+
+        // Enviar instrucciones de pago al prospecto (WhatsApp / Correo)
+        Route::post('/leads/{id}/enviar-instrucciones-pago', [LeadEstadoController::class, 'enviarInstruccionesPago'])->whereNumber('id')->name('leads.enviar-instrucciones');
     });
 });
+
+// Fallback de acceso a storage para entornos donde symlink() tiene permisos denegados (Tecnoweb)
+Route::get('/storage/{path}', function (string $path) {
+    $filePath = storage_path('app/public/' . $path);
+    if (!file_exists($filePath)) {
+        abort(404);
+    }
+    return response()->file($filePath);
+})->where('path', '.*')->name('storage.local');
