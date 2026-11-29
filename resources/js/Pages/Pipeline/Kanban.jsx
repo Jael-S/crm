@@ -4,6 +4,7 @@ import AppLayout from '@/Layouts/AppLayout';
 import Button from '@/Shared/Button';
 import Badge from '@/Shared/Badge';
 import PaymentUploadModal from '@/Shared/PaymentUploadModal';
+import { toUrl } from '@/utils/asset';
 import {
   Kanban as KanbanIcon,
   Search,
@@ -296,7 +297,7 @@ export default function PipelineKanban({
     if ((metodo === 'correo' || metodo === 'ambos') && lead.correo) {
       try {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-        const res = await fetch(`/leads/${lead.id_lead}/enviar-instrucciones-pago`, {
+        const res = await fetch(toUrl(`/leads/${lead.id_lead}/enviar-instrucciones-pago`), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -937,37 +938,37 @@ export default function PipelineKanban({
               )}
 
               {/* Tarjeta con los datos bancarios oficiales ya configurados */}
-              <div className="p-4 bg-gradient-to-br from-sky-50/80 via-white to-slate-50/80 dark:from-slate-800/90 dark:to-slate-800/60 rounded-xl border border-sky-200/80 dark:border-slate-700 text-xs mb-4 shadow-2xs">
-                <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-sky-100 dark:border-slate-700/80">
-                  <span className="font-bold text-[10px] uppercase tracking-wider text-sky-800 dark:text-sky-300 inline-flex items-center gap-1.5">
-                    <Building2 size={13} className="text-sky-600" />
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-300 text-xs mb-4 shadow-sm">
+                <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-200">
+                  <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-900 inline-flex items-center gap-1.5">
+                    <Building2 size={14} className="text-slate-800" />
                     Cuenta Oficial para Transferencia
                   </span>
-                  <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/70 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 px-2.5 py-0.5 rounded-full">
                     Activa
                   </span>
                 </div>
                 
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
                   <div>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Banco:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">Banco Unión S.A.</span>
+                    <span className="text-[11px] font-bold text-slate-800 block">Banco:</span>
+                    <span className="font-extrabold text-black text-sm block">Banco Unión S.A.</span>
                   </div>
                   <div>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Tipo de Cuenta:</span>
-                    <span className="font-medium text-slate-800 dark:text-slate-200">Caja de Ahorros (Bs.)</span>
+                    <span className="text-[11px] font-bold text-slate-800 block">Tipo de Cuenta:</span>
+                    <span className="font-bold text-black text-sm block">Caja de Ahorros (Bs.)</span>
                   </div>
-                  <div className="col-span-2 pt-1 border-t border-slate-100 dark:border-slate-700/40">
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Titular:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">UNEXO FICCT - UAGRM</span>
+                  <div className="col-span-2 pt-1 border-t border-slate-200">
+                    <span className="text-[11px] font-bold text-slate-800 block">Titular:</span>
+                    <span className="font-extrabold text-black text-sm block">UNEXO FICCT - UAGRM</span>
                   </div>
                   <div className="col-span-2 pt-1">
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Número de Cuenta Oficial:</span>
-                    <div className="flex items-center justify-between bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800/80 rounded-lg px-3 py-2 shadow-2xs">
-                      <span className="font-mono font-bold text-sm text-sky-800 dark:text-sky-300 tracking-wider">
+                    <span className="text-[11px] font-bold text-slate-800 block mb-1">Número de Cuenta Oficial:</span>
+                    <div className="flex items-center justify-between bg-white border-2 border-slate-400 rounded-lg px-3.5 py-2.5 shadow-xs">
+                      <span className="font-mono font-black text-base text-black tracking-wider">
                         1-6102898-0-6
                       </span>
-                      <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                      <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                         Bolivia (Bs.)
                       </span>
                     </div>

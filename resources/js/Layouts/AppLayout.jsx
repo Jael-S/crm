@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, usePage, router } from '@inertiajs/react';
-import { asset } from '@/utils/asset';
+import { asset, toUrl } from '@/utils/asset';
 import {
   Users,
   UserCheck,
@@ -117,7 +117,7 @@ export default function AppLayout({ children, title, hideFlash = false }) {
     const timer = setTimeout(async () => {
       setSearchLoading(true);
       try {
-        const res = await fetch(`/busqueda-global?q=${encodeURIComponent(searchQuery)}`);
+        const res = await fetch(toUrl(`/busqueda-global?q=${encodeURIComponent(searchQuery)}`));
         if (res.ok) {
           const json = await res.json();
           setSearchResults(json.results || []);
@@ -146,7 +146,7 @@ export default function AppLayout({ children, title, hideFlash = false }) {
 
   const handleLogout = (e) => {
     e.preventDefault();
-    router.post('/logout');
+    router.post(toUrl('/logout'));
   };
 
   // --- 5. ESTRUCTURA DE NAVEGACIÓN LIMPIA SIN PESTAÑAS DUPLICADAS ---

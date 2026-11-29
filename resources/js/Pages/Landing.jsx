@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { asset } from '@/utils/asset';
+import { asset, toUrl } from '@/utils/asset';
 import {
   Layers,
   ArrowRight,
@@ -221,7 +221,7 @@ export default function Landing({ programas = [], modulos = [], descuentos = [],
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    post('/registro', {
+    post(toUrl('/registro'), {
       preserveScroll: true,
     });
   };

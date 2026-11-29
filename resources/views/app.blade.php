@@ -12,6 +12,8 @@
 
     <script>
         window.__ASSET_BASE__ = "{{ asset('') }}";
+        window.__APP_PATH__ = "{{ request()->getBaseUrl() }}";
+        window.__APP_BASE__ = "{{ url('/') }}";
     </script>
 
     <!-- Google Fonts Multi-Tema: Lora (Adultos), Plus Jakarta Sans (Jóvenes), Quicksand & Nunito (Niños) -->

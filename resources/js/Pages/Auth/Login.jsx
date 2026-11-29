@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useForm, Head, Link } from '@inertiajs/react';
 import { GraduationCap, Lock, Mail, Eye, EyeOff, ShieldCheck, UserCheck, Briefcase } from 'lucide-react';
 import Button from '@/Shared/Button';
-import { asset } from '@/utils/asset';
+import { asset, toUrl } from '@/utils/asset';
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -15,7 +15,7 @@ export default function Login() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    post('/login');
+    post(toUrl('/login'));
   };
 
   const fillQuickRole = (email, pass) => {

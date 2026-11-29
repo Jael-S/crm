@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { asset } from '@/utils/asset';
+import { asset, toUrl } from '@/utils/asset';
 import {
   CheckCircle2,
   ArrowLeft,
@@ -73,7 +73,7 @@ export default function PublicRegistration({ programas = [], modulos = [], profe
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    post('/registro', {
+    post(toUrl('/registro'), {
       preserveScroll: true,
     });
   };

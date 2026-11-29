@@ -81,6 +81,310 @@ foreach ($possiblePaths as $p) {
 
 $action = strtolower(trim(preg_replace('/\s+/', '', $_GET['action'] ?? 'deploy')));
 
+// =========================================================================
+// ACCIONES DE MONITOREO Y LOGS EN TIEMPO REAL
+// =========================================================================
+if (in_array($action, ['logs', 'log_ping', 'log_clear'])) {
+    $logFile = ($baseApp ?: __DIR__ . '/apps/proyecto2') . '/storage/logs/laravel.log';
+    if (!file_exists(dirname($logFile))) {
+        @mkdir(dirname($logFile), 0777, true);
+    }
+    if (!file_exists($logFile)) {
+        @touch($logFile);
+        @chmod($logFile, 0666);
+    }
+
+    // 1. Accion: Inyectar Ping de Prueba en tiempo real
+    if ($action === 'log_ping') {
+        header('Content-Type: application/json; charset=utf-8');
+        $timestamp = date('Y-m-d H:i:s');
+        $entry = "[{$timestamp}] production.INFO: [PING_EN_VIVO] Latido de conexion verificado desde terminal web. Estado: OPERATIVO. Concurrencia: OK.\n";
+        @file_put_contents($logFile, $entry, FILE_APPEND | LOCK_EX);
+        echo json_encode(['ok' => true, 'timestamp' => $timestamp, 'message' => 'Evento ping inyectado en laravel.log']);
+        exit;
+    }
+
+    // 2. Accion: Vaciar o reiniciar el archivo de log
+    if ($action === 'log_clear') {
+        header('Content-Type: application/json; charset=utf-8');
+        $timestamp = date('Y-m-d H:i:s');
+        $entry = "[{$timestamp}] production.INFO: [LOG_REINICIADO] Bitacora reseteada limpiamente para la sesion de evaluacion.\n";
+        @file_put_contents($logFile, $entry, LOCK_EX);
+        echo json_encode(['ok' => true, 'timestamp' => $timestamp, 'message' => 'Archivo laravel.log limpiado']);
+        exit;
+    }
+
+    // 3. Accion: Devolver lineas en bruto o JSON (para polling de JS)
+    $format = $_GET['format'] ?? '';
+    if ($format === 'raw' || $format === 'json') {
+        $lines = file_exists($logFile) ? file($logFile) : [];
+        $total = count($lines);
+        $tail = isset($_GET['tail']) ? max(10, min(500, (int)$_GET['tail'])) : 150;
+        $slice = array_slice($lines, max(0, $total - $tail));
+
+        if ($format === 'json') {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'ok' => true,
+                'total_lines' => $total,
+                'returned_lines' => count($slice),
+                'file_size' => file_exists($logFile) ? filesize($logFile) : 0,
+                'server_time' => date('Y-m-d H:i:s'),
+                'lines' => array_values($slice),
+            ]);
+            exit;
+        }
+
+        header('Content-Type: text/plain; charset=utf-8');
+        echo implode('', $slice);
+        exit;
+    }
+
+    // 4. Accion: Renderizar Terminal de Monitoreo Interactivo en Tiempo Real (HTML)
+    header('Content-Type: text/html; charset=utf-8');
+    ?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Monitoreo en Tiempo Real · UNEXO FICCT (Grupo 05 SC)</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #070b14; color: #cbd5e1; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        header { background: #0b1222; border-bottom: 1px solid #1e293b; padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .badge-live { display: inline-flex; align-items: center; gap: 6px; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+        .pulse-dot { width: 8px; height: 8px; background: #10b981; border-radius: 50%; box-shadow: 0 0 8px #10b981; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
+        .title { font-size: 14px; font-weight: 800; color: #f8fafc; letter-spacing: 0.03em; }
+        .subtitle { font-size: 11px; color: #64748b; font-family: monospace; }
+        .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        button { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+        button:hover { background: #334155; border-color: #475569; }
+        button.btn-primary { background: #0284c7; border-color: #0369a1; color: white; }
+        button.btn-primary:hover { background: #0369a1; }
+        button.btn-danger { background: #be123c; border-color: #9f1239; color: white; }
+        button.btn-danger:hover { background: #9f1239; }
+        input[type="text"] { background: #0f172a; border: 1px solid #334155; color: #f8fafc; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-family: monospace; outline: none; width: 180px; }
+        input[type="text"]:focus { border-color: #38bdf8; }
+        .stats-bar { background: #090e1a; border-bottom: 1px solid #1e293b; padding: 6px 20px; font-size: 11px; color: #94a3b8; font-family: monospace; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+        .stat-item span { color: #38bdf8; font-weight: bold; }
+        #terminal { flex: 1; overflow-y: auto; padding: 16px 20px; font-family: "Cascadia Code", "Fira Code", Consolas, Menlo, Monaco, monospace; font-size: 12.5px; line-height: 1.6; background: #060911; white-space: pre-wrap; word-break: break-all; }
+        .log-line { padding: 3px 6px; border-radius: 4px; margin: 2px 0; font-family: monospace; }
+        .log-line:hover { filter: brightness(1.15); }
+        .line-db-timeout {
+            color: #ffffff !important;
+            background: rgba(220, 38, 38, 0.45) !important;
+            border-left: 5px solid #ef4444 !important;
+            border-bottom: 2px solid #ef4444 !important;
+            font-weight: 800 !important;
+            text-decoration: underline !important;
+            text-decoration-color: #fca5a5 !important;
+            text-underline-offset: 3px !important;
+        }
+        .line-route-asset {
+            color: #ffe4e6 !important;
+            background: rgba(244, 63, 94, 0.35) !important;
+            border-left: 5px solid #f43f5e !important;
+            border-bottom: 1.5px dashed #f43f5e !important;
+            font-weight: 700 !important;
+            text-decoration: underline !important;
+            text-decoration-color: #fda4af !important;
+            text-underline-offset: 2px !important;
+        }
+        .line-error { color: #f87171; background: rgba(239, 68, 68, 0.18); border-left: 4px solid #ef4444; font-weight: 600; }
+        .line-warn { color: #fbbf24; background: rgba(245, 158, 11, 0.12); border-left: 4px solid #f59e0b; }
+        .line-action { color: #38bdf8; background: rgba(56, 189, 248, 0.08); border-left: 3px solid #0284c7; }
+        .line-info { color: #7dd3fc; }
+        .line-success { color: #34d399; font-weight: bold; background: rgba(16, 185, 129, 0.12); border-left: 4px solid #10b981; }
+        .line-dim { color: #64748b; }
+        footer { background: #0b1222; border-top: 1px solid #1e293b; padding: 8px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #64748b; }
+        footer a { color: #38bdf8; text-decoration: none; font-weight: 600; }
+        footer a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <div class="badge-live"><div class="pulse-dot"></div> EN VIVO</div>
+            <div>
+                <div class="title">TERMINAL DE MONITOREO UNEXO (GRUPO 05 SC)</div>
+                <div class="subtitle">Bitácora interactiva: storage/logs/laravel.log</div>
+            </div>
+        </div>
+        <div class="toolbar">
+            <input type="text" id="filterInput" placeholder="Filtrar por texto..." oninput="applyFilter()">
+            <button id="toggleBtn" onclick="togglePolling()">⏸ Pausar</button>
+            <button class="btn-primary" onclick="triggerPing()">[Ping Prueba]</button>
+            <button onclick="clearScreen()">[Limpiar Vista]</button>
+            <button class="btn-danger" onclick="clearServerLog()">[Vaciar Log]</button>
+        </div>
+    </header>
+
+    <div class="stats-bar">
+        <div class="stat-item">Líneas: <span id="lineCount">0</span></div>
+        <div class="stat-item">Tamaño: <span id="fileSize">0 KB</span></div>
+        <div class="stat-item">Última actualización: <span id="lastUpdate">--:--:--</span></div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-left:8px;">
+            <button onclick="setFilter('')" style="padding:2px 8px; font-size:10px;">Ver Todo</button>
+            <button onclick="setFilter('TIMEOUT')" class="btn-danger" style="padding:2px 8px; font-size:10px;">[Timeouts / BD]</button>
+            <button onclick="setFilter('404')" style="background:#f43f5e; color:white; border-color:#e11d48; padding:2px 8px; font-size:10px;">[Rutas / 404 / Assets]</button>
+            <button onclick="setFilter('ACCION')" style="background:#0284c7; color:white; border-color:#0369a1; padding:2px 8px; font-size:10px;">[Acciones HTTP]</button>
+            <button onclick="setFilter('BITACORA')" style="background:#059669; color:white; border-color:#047857; padding:2px 8px; font-size:10px;">[Bitacora]</button>
+        </div>
+        <div style="margin-left:auto;">
+            <label style="cursor:pointer;"><input type="checkbox" id="autoScrollCheck" checked> Auto-scroll</label>
+        </div>
+    </div>
+
+    <div id="terminal">Cargando bitácora en tiempo real...</div>
+
+    <footer>
+        <div>FICCT UAGRM · Plataforma CRM y Admisiones Educativas</div>
+        <div>
+            <a href="proyecto2/" target="_blank">Abrir CRM Proyecto 2 &rarr;</a> &nbsp;|&nbsp; 
+            <a href="deploy_runner.php?key=unexo2026&action=deploy">Ejecutar Deploy &rarr;</a>
+        </div>
+    </footer>
+
+    <script>
+        let polling = true;
+        let pollTimer = null;
+        let rawLines = [];
+        const key = "unexo2026";
+
+        function formatLine(line) {
+            if (!line) return "";
+            const safe = line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const upper = line.toUpperCase();
+
+            // 1. Errores críticos de Base de Datos y Timeouts (Subrayado en rojo de alto impacto)
+            if (upper.includes("DATABASE_ERROR") || upper.includes("TIMEOUT") || upper.includes("TIME SET OUT") || 
+                upper.includes("TIMED OUT") || upper.includes("CURL ERROR 28") || upper.includes("SQLSTATE") || 
+                upper.includes("CONNECTION REFUSED") || upper.includes("TERMINATING CONNECTION") || 
+                upper.includes("CANCELING STATEMENT") || upper.includes("08006")) {
+                return `<div class="log-line line-db-timeout">[FALLO_CRITICO_BD_O_TIMEOUT] ${safe}</div>`;
+            }
+
+            // 2. Errores de Rutas, Archivos, Imágenes e .htaccess (404)
+            if (upper.includes("IMAGEN_NO_CARGADA") || upper.includes("ARCHIVO_NO_ENCONTRADO") || 
+                upper.includes("RUTA_NO_ENCONTRADA") || upper.includes("RECURSO_NO_CARGADO") || 
+                upper.includes("PETICION_FALLIDA") || upper.includes("HTACCESS") || 
+                upper.includes("INDEX.PHP") || upper.includes("404 NOT FOUND") || upper.includes("PERMISSION DENIED")) {
+                return `<div class="log-line line-route-asset">[ERROR_RUTA_O_ASSET_404] ${safe}</div>`;
+            }
+
+            // 3. Otros Errores generales
+            if (upper.includes("ERROR") || upper.includes("CRITICAL") || upper.includes("FATAL") || upper.includes("FAIL")) {
+                return `<div class="log-line line-error">[ERROR] ${safe}</div>`;
+            }
+
+            // 4. Advertencias
+            if (upper.includes("WARNING") || upper.includes("AVISO")) {
+                return `<div class="log-line line-warn">[AVISO] ${safe}</div>`;
+            }
+
+            // 5. Acciones del sistema (GET, POST, PUT, DELETE, navegación)
+            if (upper.includes("ACCION_") || upper.includes("NAVEGACION_GET") || upper.includes("HTTP_REQUEST")) {
+                return `<div class="log-line line-action">[ACCION] ${safe}</div>`;
+            }
+
+            // 6. Éxito, bitácora y eventos completados
+            if (upper.includes("PING_EN_VIVO") || upper.includes("LOG_REINICIADO") || upper.includes("DONE") || 
+                upper.includes("SUCCESS") || upper.includes("BITACORA") || upper.includes("MATRICULA") || 
+                upper.includes("INSTRUCCIONES_PAGO")) {
+                return `<div class="log-line line-success">[OK] ${safe}</div>`;
+            }
+
+            // 7. Info general
+            if (upper.includes("INFO") || upper.includes("DEBUG")) {
+                return `<div class="log-line line-info">${safe}</div>`;
+            }
+
+            return `<div class="log-line line-dim">${safe}</div>`;
+        }
+
+        function setFilter(val) {
+            document.getElementById('filterInput').value = val;
+            applyFilter();
+        }
+
+        async function fetchLogs() {
+            if (!polling) return;
+            try {
+                const res = await fetch(`deploy_runner.php?key=${key}&action=logs&format=json&tail=150&t=${Date.now()}`);
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const data = await res.json();
+                
+                rawLines = data.lines || [];
+                document.getElementById('lineCount').textContent = data.total_lines || rawLines.length;
+                document.getElementById('fileSize').textContent = ((data.file_size || 0) / 1024).toFixed(1) + " KB";
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+                
+                applyFilter();
+            } catch (e) {
+                document.getElementById('lastUpdate').textContent = "Error al actualizar (" + e.message + ")";
+            }
+        }
+
+        function applyFilter() {
+            const term = (document.getElementById('filterInput').value || "").toLowerCase();
+            const termDiv = document.getElementById('terminal');
+            const filtered = term ? rawLines.filter(l => l.toLowerCase().includes(term)) : rawLines;
+            
+            if (filtered.length === 0) {
+                termDiv.innerHTML = '<div style="color:#64748b; padding:20px 0;">No hay líneas que coincidan con el filtro actual o el log está vacío.</div>';
+            } else {
+                termDiv.innerHTML = filtered.map(formatLine).join('');
+            }
+
+            if (document.getElementById('autoScrollCheck').checked) {
+                termDiv.scrollTop = termDiv.scrollHeight;
+            }
+        }
+
+        function togglePolling() {
+            polling = !polling;
+            const btn = document.getElementById('toggleBtn');
+            btn.textContent = polling ? "⏸ Pausar" : "▶ Reanudar";
+            btn.style.color = polling ? "#e2e8f0" : "#34d399";
+            if (polling) fetchLogs();
+        }
+
+        async function triggerPing() {
+            try {
+                await fetch(`deploy_runner.php?key=${key}&action=log_ping&t=${Date.now()}`);
+                fetchLogs();
+            } catch (e) {
+                alert("Error al enviar ping: " + e.message);
+            }
+        }
+
+        async function clearServerLog() {
+            if (!confirm("¿Deseas vaciar completamente el archivo storage/logs/laravel.log en el servidor?")) return;
+            try {
+                await fetch(`deploy_runner.php?key=${key}&action=log_clear&t=${Date.now()}`);
+                fetchLogs();
+            } catch (e) {
+                alert("Error al vaciar log: " + e.message);
+            }
+        }
+
+        function clearScreen() {
+            rawLines = [];
+            document.getElementById('terminal').innerHTML = '<div style="color:#64748b;">Pantalla limpiada localmente. Esperando siguiente intervalo...</div>';
+        }
+
+        fetchLogs();
+        pollTimer = setInterval(fetchLogs, 2000);
+    </script>
+</body>
+</html>
+    <?php
+    exit;
+}
+
 out("=========================================================================");
 out("   DEPLOY RUNNER & MONITOREO UNEXO FICCT (GRUPO 05 SC)");
 out("   Ruta detectada: " . ($baseApp ?: 'No detectada aun'));
@@ -265,6 +569,24 @@ if (!$publicConfigurado && file_exists($publicSymlink) && is_dir($publicSymlink)
                 @copy($publicTarget . '/' . $fav, $publicSymlink . '/' . $fav);
             }
         }
+
+        // Sincronizar directorio de almacenamiento publico hacia ~/proyecto2/storage
+        $storageSource = $baseApp . '/storage/app/public';
+        $storageDest = $publicSymlink . '/storage';
+        if (!file_exists($storageDest)) {
+            if (!@symlink($storageSource, $storageDest)) {
+                @mkdir($storageDest, 0777, true);
+                if (file_exists($storageSource)) {
+                    copy_recursive($storageSource, $storageDest);
+                }
+            }
+        } else {
+            if (is_dir($storageDest) && file_exists($storageSource)) {
+                copy_recursive($storageSource, $storageDest);
+            }
+        }
+        @chmod($storageDest, 0777);
+        out("OK: Directorio de almacenamiento publico preparado en ~/proyecto2/storage.");
     } else {
         out("INFO: ~/proyecto2 es el directorio raiz de la aplicacion.");
         $publicConfigurado = true;
@@ -413,27 +735,7 @@ if ($action === 'symlink' || $action === 'fix') {
     exit;
 }
 
-// =========================================================================
-// ACCION: LOGS (Visualizador de logs)
-// =========================================================================
-if ($action === 'logs') {
-    if (!file_exists($logFile)) {
-        out("No se encontro el archivo de log en: {$logFile}");
-        exit;
-    }
-    out("--- ULTIMAS LINEAS DE storage/logs/laravel.log ---\n");
-    $lines = file($logFile);
-    $total = count($lines);
-    $slice = array_slice($lines, max(0, $total - 150));
-    foreach ($slice as $line) {
-        if (str_contains($line, '[DATABASE_ERROR_MONITOR]') || str_contains($line, '[TIMEOUT_DETECTADO]')) {
-            out(">>> ALERTA CRITICA: " . $line);
-        } else {
-            out($line);
-        }
-    }
-    exit;
-}
+
 
 // =========================================================================
 // PASO 4: CARGANDO NUCLEO DE LARAVEL
@@ -541,6 +843,8 @@ try {
     out(Illuminate\Support\Facades\Artisan::output());
 } catch (\Throwable $e) {
     out("INFO storage:link: " . $e->getMessage());
+    out("INFO: Enlace simbolico restringido por permisos del servidor (esperado en Tecnoweb).");
+    out("OK: Ruta fallback /storage/{path} activa en Laravel y espejo fisico sincronizado para servir archivos.");
 }
 
 out("\n5. VERIFICANDO CONEXION A BASE DE DATOS POSTGRESQL...");

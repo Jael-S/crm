@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
+            \App\Http\Middleware\TelemetriaAccionesMiddleware::class,
             \App\Http\Middleware\ContadorVisitas::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
         ]);
@@ -77,6 +78,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Manejo controlado de registro no encontrado (evitar pantalla 404/500 genérica)
         $exceptions->render(function (\Illuminate\Database\Eloquent\ModelNotFoundException $e, Request $request) {
+            \Illuminate\Support\Facades\Log::warning("[REGISTRO_NO_ENCONTRADO_404] " . $request->method() . " " . $request->fullUrl() . " - El registro solicitado no existe en base de datos.");
             if ($request->is('api/*') || $request->wantsJson()) {
                 return response()->json([
                     'status' => 'error',
@@ -85,5 +87,10 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return back()->with('error', 'El registro solicitado no existe o ya no está disponible.');
+        });
+
+        // Captura de rutas o endpoints no encontrados (404 por desconfiguración de .htaccess o URL errónea)
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, Request $request) {
+            \Illuminate\Support\Facades\Log::warning("[RUTA_NO_ENCONTRADA_404] " . $request->method() . " " . $request->fullUrl() . " | Causa posible: enlace roto, asset inexistente o fallo de reescritura .htaccess.");
         });
     })->create();

@@ -7,6 +7,7 @@ use App\Models\Lead;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class LeadEstadoController extends Controller
@@ -61,8 +62,10 @@ class LeadEstadoController extends Controller
             try {
                 Mail::to($lead->correo)->send(new InstruccionesPagoMail($lead, $programa, $monto, $datosBancarios, $urlSeguimiento));
                 $correoEnviado = true;
+                Log::info("[INSTRUCCIONES_PAGO] Correo enviado exitosamente a {$lead->correo} para prospecto #{$lead->id_lead} ({$lead->nombre}). Monto: Bs. {$monto}");
             } catch (\Throwable $e) {
                 $errCorreo = $e->getMessage();
+                Log::error("[INSTRUCCIONES_PAGO_ERROR] Fallo envio de correo a {$lead->correo} para prospecto #{$lead->id_lead}: " . $e->getMessage());
             }
         }
 

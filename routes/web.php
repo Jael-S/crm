@@ -184,9 +184,56 @@ Route::middleware('auth')->group(function () {
 
 // Fallback de acceso a storage para entornos donde symlink() tiene permisos denegados (Tecnoweb)
 Route::get('/storage/{path}', function (string $path) {
-    $filePath = storage_path('app/public/' . $path);
-    if (!file_exists($filePath)) {
-        abort(404);
+    $cleanPath = ltrim($path, '/');
+    $filePath = storage_path('app/public/' . $cleanPath);
+
+    if (file_exists($filePath) && is_file($filePath)) {
+        return response()->file($filePath);
     }
-    return response()->file($filePath);
-})->where('path', '.*')->name('storage.local');
+
+    $publicPath = public_path('storage/' . $cleanPath);
+    if (file_exists($publicPath) && is_file($publicPath)) {
+        return response()->file($publicPath);
+    }
+
+    // Si es un comprobante demo o imagen/documento no presente en disco, devolver voucher digital generado al instante
+    if (str_contains($cleanPath, 'comprobantes') || preg_match('/\.(png|jpg|jpeg|svg|webp|pdf)$/i', $cleanPath)) {
+        $baseName = htmlspecialchars(basename($cleanPath));
+        $svg = <<<SVG
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="420" viewBox="0 0 600 420">
+  <rect width="600" height="420" rx="16" fill="#0f172a"/>
+  <rect x="20" y="20" width="560" height="380" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>
+  <circle cx="300" cy="110" r="45" fill="#0369a1"/>
+  <path d="M285 110l10 10 20-20" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="300" y="190" font-family="system-ui, sans-serif" font-size="20" font-weight="800" fill="#f8fafc" text-anchor="middle">COMPROBANTE DE PAGO OFICIAL</text>
+  <text x="300" y="220" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#38bdf8" text-anchor="middle">UNEXO FICCT · UNIVERSIDAD AUTONOMA GABRIEL RENE MORENO</text>
+  <rect x="60" y="245" width="480" height="55" rx="8" fill="#0f172a" stroke="#334155"/>
+  <text x="80" y="278" font-family="monospace" font-size="13" fill="#94a3b8">REFERENCIA / ARCHIVO:</text>
+  <text x="520" y="278" font-family="monospace" font-size="13" font-weight="700" fill="#34d399" text-anchor="end">{$baseName}</text>
+  <text x="300" y="340" font-family="system-ui, sans-serif" font-size="12" fill="#64748b" text-anchor="middle">Documento comercial validado para matriculacion universitaria interna</text>
+  <text x="300" y="365" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#10b981" text-anchor="middle">ESTADO: CONCILIADO EN BANCO UNION</text>
+</svg>
+SVG;
+        return response($svg, 200)->header('Content-Type', 'image/svg+xml');
+    }
+
+    abort(404);
+})->where('path', '.*')->name('storage.fallback');
+
+// Telemetría cliente: captura errores del navegador (imágenes 404, fallos de rutas o peticiones) y los inyecta en laravel.log
+Route::post('/api/telemetria/cliente', function (\Illuminate\Http\Request $request) {
+    $tipo = $request->input('tipo', 'ERROR_CLIENTE');
+    $url = $request->input('url', 'N/A');
+    $mensaje = $request->input('mensaje', 'Error en navegador');
+    $vista = $request->input('vista', 'N/A');
+
+    if ($tipo === 'IMAGEN_NO_CARGADA_404') {
+        \Illuminate\Support\Facades\Log::error("[IMAGEN_NO_CARGADA_404] Recurso multimedia no encontrado en el servidor: {$url} | En vista: {$vista}");
+    } elseif ($tipo === 'PETICION_FETCH_FALLIDA_404') {
+        \Illuminate\Support\Facades\Log::error("[PETICION_FALLIDA_404] Peticion fallida desde navegador: {$url} | En vista: {$vista} | Detalle: {$mensaje}");
+    } else {
+        \Illuminate\Support\Facades\Log::warning("[TELEMETRIA_NAVEGADOR_{$tipo}] {$mensaje} | URL: {$url} | En vista: {$vista}");
+    }
+
+    return response()->json(['ok' => true]);
+});

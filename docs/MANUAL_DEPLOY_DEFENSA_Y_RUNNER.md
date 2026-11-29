@@ -421,3 +421,97 @@ Ten abiertas en tu navegador tres pestanas antes de iniciar la presentacion:
 | **Pestana 2: Telemetria en Vivo** | Ver errores y demostrar que sabes diagnosticar timeouts | `https://www.tecnoweb.org.bo/inf513/grupo05sc/deploy_runner.php?key=unexo2026&action=logs` |
 | **Pestana 3: Boton de Panico (Fix)** | Auto-recuperacion en 1 segundo si Evans borra algo | `https://www.tecnoweb.org.bo/inf513/grupo05sc/deploy_runner.php?key=unexo2026&action=fix` |
 | **Pestana 4: Monitor BD (Opcional)** | Probar conectividad con PostgreSQL en milisegundos | `https://www.tecnoweb.org.bo/inf513/grupo05sc/deploy_runner.php?key=unexo2026&action=db_check` |
+
+---
+
+## 9. PROTOCOLOS CRITICOS DE DEFENSA, PERMISOS Y ENLACES (GUIA DEFINITIVA)
+
+### 9.1 Diagnostico: "INFO storage:link: symlink(): Permission denied"
+
+En Laravel, el comando `php artisan storage:link` intenta crear un enlace simbolico en Linux:
+```text
+apps/proyecto2/public/storage -> apps/proyecto2/storage/app/public
+```
+
+* **Causa Tecnica:** En Tecnoweb, los procesos PHP se ejecutan bajo el usuario del sistema `apache`. En entornos compartidos universitarios, el kernel Linux y la configuracion de Apache restringen la llamada `symlink()` entre directorios de usuarios para prevenir escalamiento o acceso cruzado entre cuentas estudiantiles.
+* **Impacto Real:** Cero. No es un error fatal. El runner lo captura en un bloque `try ... catch` y prosigue inmediatamente con las migraciones.
+* **Solucion Arquitectonica Aplicada:** Se implemento un controlador de ruta directa en [web.php](file:///home/nataly/Projects/crm-educativo/crm/routes/web.php):
+  ```php
+  Route::get('/storage/{path}', function (string $path) {
+      $filePath = storage_path('app/public/' . $path);
+      if (!file_exists($filePath)) {
+          abort(404);
+      }
+      return response()->file($filePath);
+  })->where('path', '.*')->name('storage.local');
+  ```
+  Con este mecanismo, cualquier comprobante bancario o voucher digital subido a la plataforma se sirve directamente mediante PHP, garantizando disponibilidad sin depender de permisos de enlaces simbolicos en Apache.
+
+---
+
+### 9.2 Matriz de Permisos en el Servidor (777 vs 755)
+
+No se debe asignar 777 a todo el proyecto. Hacerlo sobre archivos de logica de negocio es considerado una vulnerabilidad de seguridad.
+
+| Directorio / Archivo | Permiso Requerido | Metodo de Aplicacion | Proposito y Justificacion |
+| :--- | :--- | :--- | :--- |
+| `/home/grupo05sc/proyecto2/` | **777** | Manual en FileZilla (solo si no existe) | Apache requiere permisos de escritura para sincronizar `build/`, `images/` y crear `index.php`. |
+| `/home/grupo05sc/apps/proyecto2/storage/` | **777** | **Automatico por el Runner** | Laravel escribe bitacoras (`laravel.log`), sesiones y comprobantes. |
+| `/home/grupo05sc/apps/proyecto2/bootstrap/cache/` | **777** | **Automatico por el Runner** | Almacena caches compiladas de rutas, configuracion y eventos. |
+| `/home/grupo05sc/apps/proyecto2/` | **755** (Normal) | Por defecto al transferir por SFTP | Protege el codigo fuente de modificaciones no autorizadas por procesos web. |
+| `/home/grupo05sc/apps/proyecto2/.env` | **600** o **644** | Por defecto al subir | Contiene credenciales protegidas con denegacion HTTP en `apps/.htaccess`. |
+
+---
+
+### 9.3 Resolucion de Rutas en Subdirectorios de Hosting (Inertia + Laravel)
+
+* **Problema Detectado:** Al enviar formularios (`post('/registro')`) o hacer login (`post('/login')`), el navegador enviaba la peticion a la raiz del dominio:
+  ```text
+  XHR POST https://www.tecnoweb.org.bo/registro  --> 404 Not Found
+  ```
+* **Causa:** En JavaScript (RFC 3986), cualquier cadena que inicie con una barra inclinada (`/registro`) se resuelve contra el origen absoluto del dominio (`https://www.tecnoweb.org.bo`), ignorando la subcarpeta del alumno `/inf513/grupo05sc/proyecto2/`.
+* **Solucion Implementada:**
+  1. En [app.blade.php](file:///home/nataly/Projects/crm-educativo/crm/resources/views/app.blade.php), se inyectaron las variables globales:
+     ```html
+     <script>
+         window.__ASSET_BASE__ = "{{ asset('') }}";
+         window.__APP_PATH__ = "{{ request()->getBaseUrl() }}";
+         window.__APP_BASE__ = "{{ url('/') }}";
+     </script>
+     ```
+  2. En [app.jsx](file:///home/nataly/Projects/crm-educativo/crm/resources/js/app.jsx), se instalaron interceptores globales en `router.visit` y en el evento `before` de Inertia:
+     Toda llamada a `router.visit`, `post()`, `get()`, `patch()`, `delete()` o `<Link>` inspecciona si la URL ya cuenta con el prefijo `/inf513/grupo05sc/proyecto2`. Si no lo tiene, se lo antepone dinamicamente de forma transparente para toda la aplicacion.
+
+---
+
+### 9.4 Terminal de Monitoreo Interactivo en Tiempo Real (`action=logs`)
+
+Para la defensa, el runner ahora cuenta con una consola interactiva de streaming en tiempo real:
+```text
+https://www.tecnoweb.org.bo/inf513/grupo05sc/deploy_runner.php?key=unexo2026&action=logs
+```
+
+* **Polling en Segundo Plano:** El navegador consulta el servidor cada 2.0 segundos sin recargar la pagina.
+* **Pulsador de Diagnostico en Vivo (Ping):** El boton `[Ping Prueba]` dispara una peticion a `action=log_ping`, registrando inmediatamente un latido en `laravel.log` para demostrar interactividad en vivo frente a los evaluadores.
+* **Reseteo de Bitacora:** El boton `[Vaciar Log]` (`action=log_clear`) permite limpiar registros obsoletos (como timeouts pasados cuando Render estuvo dormido) e iniciar la defensa con un log limpio.
+* **Filtrado y Resaltado:** Resalta en rojo eventos `ERROR` o `FATAL`, en amarillo `WARNING`, en azul `INFO` y en verde las operaciones exitosas.
+
+---
+
+### 9.5 Checklist de Contingencia: Automatico vs Manual
+
+Si durante la defensa el docente manipula el servidor:
+
+#### Lo que el Runner recupera AUTOMATICAMENTE:
+1. Reconstruye el puente `~/proyecto2/index.php`.
+2. Sincroniza `build/` (CSS/JS) e `images/` (logos y multimedia).
+3. Reaplica permisos `0777` a `storage/` y `bootstrap/cache/`.
+4. Restaura las reglas de proteccion en `apps/.htaccess`.
+5. Ejecuta migraciones y seeders con autoincrementos sincronizados.
+6. Limpia caches de rutas y vistas.
+
+#### Las UNICAS 3 acciones manuales de tu parte:
+1. **Si eliminan `~/proyecto2` por completo:** Crear la carpeta `proyecto2` en FileZilla con permisos `777` (solo si no existe).
+2. **Si cambian la contrasena de la base de datos:** Agregar `&db_pass=NUEVA_CLAVE` a la URL del runner o actualizar `DB_PASSWORD` en `.env`.
+3. **Si borran toda la carpeta `apps/`:** Subir el zip de dependencias y descomprimirlo con `action=unzip&file=vendor.zip`.
+
