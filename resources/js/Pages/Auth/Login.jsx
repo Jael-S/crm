@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useForm, Head, Link } from '@inertiajs/react';
 import { GraduationCap, Lock, Mail, Eye, EyeOff, ShieldCheck, UserCheck, Briefcase } from 'lucide-react';
 import Button from '@/Shared/Button';
+import { asset, toUrl } from '@/utils/asset';
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -14,7 +15,7 @@ export default function Login() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    post('/login');
+    post(toUrl('/login'));
   };
 
   const fillQuickRole = (email, pass) => {
@@ -35,12 +36,9 @@ export default function Login() {
         <div className="bg-gradient-to-r from-[#071828] to-[#0a2540] p-7 text-white text-center relative overflow-hidden">
           <div className="flex justify-center mb-3">
             <img
-              src="/images/unexo4.jpeg"
+              src={asset('/images/unexo4.jpeg')}
               alt="Logo UNEXO"
               className="h-16 w-auto rounded-xl object-contain shadow-md"
-              onError={(e) => {
-                e.currentTarget.src = '/images/unexo4.jpeg';
-              }}
             />
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight">UNEXO CRM</h1>

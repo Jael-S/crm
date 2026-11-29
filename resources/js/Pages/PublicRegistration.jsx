@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { asset, toUrl } from '@/utils/asset';
 import {
   CheckCircle2,
   ArrowLeft,
@@ -72,7 +73,7 @@ export default function PublicRegistration({ programas = [], modulos = [], profe
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    post('/registro', {
+    post(toUrl('/registro'), {
       preserveScroll: true,
     });
   };
@@ -90,11 +91,10 @@ export default function PublicRegistration({ programas = [], modulos = [], profe
 
         <div className="flex items-center gap-3">
           <div className="h-9 w-auto p-1 bg-white rounded-lg shadow-sm">
-            <img src="/images/unexo4.jpeg" alt="UNEXO" className="h-full w-auto object-contain" />
+            <img src={asset('/images/unexo4.jpeg')} alt="UNEXO" className="h-full w-auto object-contain" />
           </div>
-          <img src="/images/FICCT.png" alt="FICCT" className="h-8 w-auto object-contain" />
           <span className="text-xs font-mono font-bold tracking-wider uppercase text-white hidden sm:inline">
-            FICCT · UAGRM
+            UNEXO · UAGRM
           </span>
         </div>
       </div>
@@ -105,7 +105,7 @@ export default function PublicRegistration({ programas = [], modulos = [], profe
           {/* Cabecera con Logo Oficial UNEXO visible */}
           <div className="flex items-center gap-4 pb-6 mb-6 border-b border-white/10">
             <div className="h-14 w-auto p-1.5 bg-white rounded-xl shadow-md shrink-0 flex items-center justify-center">
-              <img src="/images/unexo4.jpeg" alt="Logo UNEXO" className="h-full w-auto object-contain" />
+              <img src={asset('/images/unexo4.jpeg')} alt="Logo UNEXO" className="h-full w-auto object-contain" />
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-black uppercase text-white tracking-tight">

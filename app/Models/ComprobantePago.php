@@ -58,4 +58,19 @@ class ComprobantePago extends Model
     {
         return $this->hasOne(EnvioMatricula::class, 'id_comprobante', 'id_comprobante');
     }
+
+    /**
+     * Accesor para garantizar que la URL del comprobante siempre incluya
+     * el prefijo del subdirectorio (ej. /inf513/grupo05sc/proyecto2/storage/...)
+     */
+    public function getArchivoUrlAttribute(?string $value): string
+    {
+        if (!$value) {
+            return '';
+        }
+        if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
+            return $value;
+        }
+        return asset(ltrim($value, '/'));
+    }
 }

@@ -104,7 +104,7 @@ class LeadSeeder extends Seeder
                 'nombre' => 'Valeria Morales Justiniano',
                 'telefono' => '71345678',
                 'correo' => 'valeria.morales@entel.bo',
-                'id_origen' => 13, // LinkedIn
+                'id_origen' => 5, // LinkedIn
                 'id_etapa' => 1,
                 'id_vendedor' => null,
                 'id_profesion' => 1, // Sistemas
@@ -277,7 +277,7 @@ class LeadSeeder extends Seeder
                 'nombre' => 'Adriana Paola Montero Paz',
                 'telefono' => '75012345',
                 'correo' => 'adriana.montero@gmail.com',
-                'id_origen' => 13,
+                'id_origen' => 5, // LinkedIn
                 'id_etapa' => 2,
                 'id_vendedor' => 3, // Nicol
                 'id_profesion' => 1,
@@ -436,7 +436,7 @@ class LeadSeeder extends Seeder
                 'nombre' => 'Ricardo Andrés Vaca Pereira',
                 'telefono' => '70889900',
                 'correo' => 'ricardo.vaca@gmail.com',
-                'id_origen' => 13,
+                'id_origen' => 5, // LinkedIn
                 'id_etapa' => 3,
                 'id_vendedor' => 4, // Carlos
                 'id_profesion' => 1,
@@ -597,7 +597,7 @@ class LeadSeeder extends Seeder
                 'nombre' => 'Carla Mariana Dorado Banegas',
                 'telefono' => '78224466',
                 'correo' => 'carla.dorado@gmail.com',
-                'id_origen' => 13,
+                'id_origen' => 5, // LinkedIn
                 'id_etapa' => 4,
                 'id_vendedor' => 4, // Carlos
                 'id_profesion' => 5,
@@ -762,7 +762,7 @@ class LeadSeeder extends Seeder
                 'nombre' => 'Luciana Marcela Vaca Díez Saucedo',
                 'telefono' => '77002244',
                 'correo' => 'luciana.vaca@gmail.com',
-                'id_origen' => 13,
+                'id_origen' => 5, // LinkedIn
                 'id_etapa' => 5,
                 'id_vendedor' => 4, // Carlos
                 'id_profesion' => 5,

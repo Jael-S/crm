@@ -4,6 +4,7 @@ import AppLayout from '@/Layouts/AppLayout';
 import Button from '@/Shared/Button';
 import Badge from '@/Shared/Badge';
 import PaymentUploadModal from '@/Shared/PaymentUploadModal';
+import { toUrl } from '@/utils/asset';
 import {
   Kanban as KanbanIcon,
   Search,
@@ -20,7 +21,10 @@ import {
   ExternalLink,
   Clock,
   Sparkles,
-  UploadCloud
+  UploadCloud,
+  Mail,
+  Send,
+  Building2
 } from 'lucide-react';
 
 export default function PipelineKanban({
@@ -64,6 +68,31 @@ export default function PipelineKanban({
   // Modal para comprobante de pago digital
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [paymentModalLead, setPaymentModalLead] = useState(null);
+
+  // Modal de Instrucciones de Pago para Etapa 4 (WhatsApp / Correo)
+  const [instructionsModalLead, setInstructionsModalLead] = useState(null);
+  const [instructionsForm, setInstructionsForm] = useState({
+    monto: 1200,
+    programa: '',
+    metodo: 'ambos', // 'ambos', 'whatsapp', 'correo'
+  });
+  const [sendingInstructions, setSendingInstructions] = useState(false);
+  const [instructionsSuccess, setInstructionsSuccess] = useState('');
+  const [instructionsError, setInstructionsError] = useState('');
+
+  const openPaymentInstructions = (lead) => {
+    const firstInteres = lead.intereses?.[0];
+    const programaNombre = firstInteres?.nombre_snapshot || firstInteres?.nombre_curso || 'Programa Académico UNEXO';
+    const monto = firstInteres?.monto_pactado ? Number(firstInteres.monto_pactado) : 1200;
+    setInstructionsForm({
+      monto,
+      programa: programaNombre,
+      metodo: 'ambos',
+    });
+    setInstructionsModalLead(lead);
+    setInstructionsSuccess('');
+    setInstructionsError('');
+  };
 
   // Sincronizar estado cuando las props cambian
   useEffect(() => {
@@ -124,7 +153,7 @@ export default function PipelineKanban({
   const triggerStageTransition = (lead, targetStageId) => {
     // 0. Regla: No puede avanzar a "En Contacto" o etapas posteriores sin vendedor asignado
     if (targetStageId >= 2 && targetStageId !== 6 && !lead.id_vendedor) {
-      alert('⚠️ Validación de Proceso Comercial:\n\nNo es posible mover el prospecto a la etapa solicitada porque no tiene un asesor comercial asignado.\n\nAsigne primero un vendedor desde la Bolsa Común o la ficha del prospecto.');
+      alert('[AVISO] Validacion de Proceso Comercial:\n\nNo es posible mover el prospecto a la etapa solicitada porque no tiene un asesor comercial asignado.\n\nAsigne primero un vendedor desde la Bolsa Comun o la ficha del prospecto.');
       return;
     }
 
@@ -155,13 +184,10 @@ export default function PipelineKanban({
       }
     }
 
-    // 3. Regla Promesa de Pago (etapa 4): realizar transición y abrir modal de carga de comprobante si tiene permisos
+    // 3. Regla Promesa de Pago (etapa 4): realizar transición y abrir modal de envío de instrucciones
     if (targetStageId === 4) {
       executeStageChange(lead, targetStageId, {});
-      if (canHandlePayments && (!isVendedor || lead.id_vendedor === user?.id_usuario)) {
-        setPaymentModalLead({ ...lead, id_etapa: 4 });
-        setPaymentModalOpen(true);
-      }
+      openPaymentInstructions(lead);
       return;
     }
 
@@ -236,6 +262,71 @@ export default function PipelineKanban({
       ...conversionForm,
     });
     setConversionModalData(null);
+  };
+
+  // Envío de instrucciones de pago para Etapa 4
+  const handleSendPaymentInstructions = async (e) => {
+    if (e) e.preventDefault();
+    if (!instructionsModalLead) return;
+
+    setSendingInstructions(true);
+    setInstructionsError('');
+    setInstructionsSuccess('');
+
+    const lead = instructionsModalLead;
+    const metodo = instructionsForm.metodo;
+
+    // 1. WhatsApp con mensaje completo y link de seguimiento
+    if (metodo === 'whatsapp' || metodo === 'ambos') {
+      const trackingUrl = lead.token_seguimiento ? `${window.location.origin}/estado/${lead.token_seguimiento}` : window.location.origin;
+      const cleanTel = (lead.telefono || '').replace(/\D/g, '');
+      const msg = `Hola ${lead.nombre}, tu postulación a *${instructionsForm.programa}* avanzó a la etapa de Promesa de Pago.\n\n` +
+        `*Monto a depositar:* Bs. ${Number(instructionsForm.monto).toFixed(2)}\n\n` +
+        `*Datos para transferencia bancaria:*\n` +
+        `• Banco: Banco Unión S.A.\n` +
+        `• Titular: UNEXO FICCT - UAGRM\n` +
+        `• Nro. Cuenta: 1-6102898-0-6\n` +
+        `• Tipo: Caja de Ahorros en Bs.\n\n` +
+        `Una vez realizado el depósito, envía la foto del comprobante para registrar tu matrícula.\n\n` +
+        `Consulta el estado de tu postulación en:\n${trackingUrl}`;
+      const waUrl = `https://wa.me/${cleanTel ? '591' + cleanTel.replace(/^591/, '') : ''}?text=${encodeURIComponent(msg)}`;
+      window.open(waUrl, '_blank');
+    }
+
+    // 2. Correo electrónico vía backend
+    if ((metodo === 'correo' || metodo === 'ambos') && lead.correo) {
+      try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const res = await fetch(toUrl(`/leads/${lead.id_lead}/enviar-instrucciones-pago`), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrfToken,
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify({
+            monto: instructionsForm.monto,
+            programa: instructionsForm.programa,
+            metodo: instructionsForm.metodo,
+          }),
+        });
+
+        const data = await res.json();
+        if (data.ok) {
+          setInstructionsSuccess('Instrucciones registradas y enviadas correctamente.');
+        } else {
+          setInstructionsError(data.message || 'No se pudo enviar el correo.');
+        }
+      } catch (err) {
+        setInstructionsError('Error al contactar con el servidor.');
+      }
+    } else if (metodo === 'whatsapp') {
+      setInstructionsSuccess('Enlace de WhatsApp generado con éxito.');
+    } else if (!lead.correo && metodo === 'correo') {
+      setInstructionsError('El prospecto no tiene un correo electrónico registrado.');
+    }
+
+    setSendingInstructions(false);
   };
 
   // Colores temáticos y acentos por etapa comercial
@@ -507,6 +598,39 @@ export default function PipelineKanban({
                               </div>
                             )}
 
+                            {/* Acciones para Etapa 4 (Promesa de Pago) */}
+                            {columna.id_etapa === 4 && (
+                              <div className="my-2 flex items-center gap-1.5 w-full">
+                                <button
+                                  type="button"
+                                  onClick={(ev) => {
+                                    ev.stopPropagation();
+                                    openPaymentInstructions(lead);
+                                  }}
+                                  className="flex-1 min-w-0 py-1 px-1.5 bg-white hover:bg-sky-50 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 hover:border-sky-300 text-slate-700 dark:text-slate-200 hover:text-sky-700 rounded-md text-[10px] font-semibold flex items-center justify-center gap-1 transition shadow-2xs cursor-pointer truncate"
+                                  title="Enviar datos bancarios por WhatsApp o Correo"
+                                >
+                                  <Send size={11} className="shrink-0 text-sky-600" />
+                                  <span className="truncate">Datos</span>
+                                </button>
+                                {canHandlePayments && (!isVendedor || lead.id_vendedor === user?.id_usuario) && (
+                                  <button
+                                    type="button"
+                                    onClick={(ev) => {
+                                      ev.stopPropagation();
+                                      setPaymentModalLead({ ...lead, id_etapa: 4 });
+                                      setPaymentModalOpen(true);
+                                    }}
+                                    className="flex-1 min-w-0 py-1 px-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-md text-[10px] font-semibold flex items-center justify-center gap-1 transition shadow-2xs cursor-pointer truncate"
+                                    title="Subir comprobante bancario"
+                                  >
+                                    <UploadCloud size={11} className="shrink-0 text-white" />
+                                    <span className="truncate">Voucher</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
                             {/* Pie de tarjeta: Asesor asignado */}
                             <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
                               <div className="flex items-center gap-1.5 text-slate-500 truncate">
@@ -765,22 +889,198 @@ export default function PipelineKanban({
             catalogo={catalogo}
             onSuccess={() => {
               setPaymentModalOpen(false);
-              const currLead = paymentModalLead;
               setPaymentModalLead(null);
-              // Si faltan datos académicos, encadenar la modal de completar datos obligatorios
-              if (currLead && (!currLead.ci || !currLead.fecha_nacimiento || !currLead.ciudad)) {
-                setConversionModalData({ lead: currLead, targetStageId: 4 });
-                setConversionForm({
-                  ci: currLead.ci || '',
-                  nombre_completo: currLead.nombre_completo || currLead.nombre || '',
-                  fecha_nacimiento: currLead.fecha_nacimiento ? currLead.fecha_nacimiento.split('T')[0] : '',
-                  ciudad: currLead.ciudad || currLead.ciudad_expedido || '',
-                });
-                setConversionError('');
-              }
               router.reload({ only: ['columnas'] });
             }}
           />
+        )}
+
+        {/* MODAL ETAPA 4: Enviar Datos de Pago (WhatsApp y Correo) */}
+        {instructionsModalLead && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+            <div
+              className="w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--border-color-light)] shadow-2xl p-6 relative animate-in zoom-in-95 duration-150"
+              style={{ borderRadius: 'var(--radius-xl)' }}
+            >
+              <button
+                onClick={() => setInstructionsModalLead(null)}
+                className="absolute right-4 top-4 text-[var(--color-secondary)] hover:text-[var(--text-heading)] p-1 rounded-full hover:bg-gray-100 transition cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2.5 bg-sky-50 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/50 rounded-full text-sky-700 dark:text-sky-300">
+                  <Building2 size={22} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[var(--text-heading)] leading-snug">
+                    Instrucciones de Pago — Promesa de Pago
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Prospecto: <strong className="text-[var(--text-heading)]">{instructionsModalLead.nombre}</strong>
+                  </p>
+                </div>
+              </div>
+
+              {instructionsSuccess && (
+                <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-[var(--radius-sm)] flex items-center gap-2">
+                  <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
+                  <span>{instructionsSuccess}</span>
+                </div>
+              )}
+
+              {instructionsError && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[var(--radius-sm)] flex items-center gap-2">
+                  <AlertTriangle size={16} className="shrink-0" />
+                  <span>{instructionsError}</span>
+                </div>
+              )}
+
+              {/* Tarjeta con los datos bancarios oficiales ya configurados */}
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-300 text-xs mb-4 shadow-sm">
+                <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-200">
+                  <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-900 inline-flex items-center gap-1.5">
+                    <Building2 size={14} className="text-slate-800" />
+                    Cuenta Oficial para Transferencia
+                  </span>
+                  <span className="text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 px-2.5 py-0.5 rounded-full">
+                    Activa
+                  </span>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+                  <div>
+                    <span className="text-[11px] font-bold text-slate-800 block">Banco:</span>
+                    <span className="font-extrabold text-black text-sm block">Banco Unión S.A.</span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] font-bold text-slate-800 block">Tipo de Cuenta:</span>
+                    <span className="font-bold text-black text-sm block">Caja de Ahorros (Bs.)</span>
+                  </div>
+                  <div className="col-span-2 pt-1 border-t border-slate-200">
+                    <span className="text-[11px] font-bold text-slate-800 block">Titular:</span>
+                    <span className="font-extrabold text-black text-sm block">UNEXO FICCT - UAGRM</span>
+                  </div>
+                  <div className="col-span-2 pt-1">
+                    <span className="text-[11px] font-bold text-slate-800 block mb-1">Número de Cuenta Oficial:</span>
+                    <div className="flex items-center justify-between bg-white border-2 border-slate-400 rounded-lg px-3.5 py-2.5 shadow-xs">
+                      <span className="font-mono font-black text-base text-black tracking-wider">
+                        1-6102898-0-6
+                      </span>
+                      <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                        Bolivia (Bs.)
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <form onSubmit={handleSendPaymentInstructions} className="space-y-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-heading)] mb-1">
+                    Programa / Módulo de Interés
+                  </label>
+                  <input
+                    type="text"
+                    value={instructionsForm.programa}
+                    onChange={(e) => setInstructionsForm({ ...instructionsForm, programa: e.target.value })}
+                    className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-color-dark)] text-xs rounded-[var(--radius-sm)] text-[var(--text-heading)] focus:outline-none focus:border-[var(--color-primary)]"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-heading)] mb-1">
+                    Monto a Depositar (Bs.)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="1"
+                    value={instructionsForm.monto}
+                    onChange={(e) => setInstructionsForm({ ...instructionsForm, monto: e.target.value })}
+                    className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-color-dark)] text-xs rounded-[var(--radius-sm)] text-[var(--text-heading)] font-mono font-bold focus:outline-none focus:border-[var(--color-primary)]"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-heading)] mb-1.5">
+                    Canal de Envío
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    <label className={`p-2.5 rounded-lg border text-xs font-medium cursor-pointer flex flex-col items-center gap-1 transition ${
+                      instructionsForm.metodo === 'ambos' ? 'bg-blue-50 border-blue-300 text-blue-900 font-bold' : 'border-slate-200 hover:bg-slate-50'
+                    }`}>
+                      <input
+                        type="radio"
+                        name="metodoEnvio"
+                        value="ambos"
+                        checked={instructionsForm.metodo === 'ambos'}
+                        onChange={(e) => setInstructionsForm({ ...instructionsForm, metodo: e.target.value })}
+                        className="sr-only"
+                      />
+                      <div className="flex items-center gap-1">
+                        <MessageCircle size={14} className="text-emerald-600" />
+                        <Mail size={14} className="text-blue-600" />
+                      </div>
+                      <span className="text-[11px]">Ambos</span>
+                    </label>
+
+                    <label className={`p-2.5 rounded-lg border text-xs font-medium cursor-pointer flex flex-col items-center gap-1 transition ${
+                      instructionsForm.metodo === 'whatsapp' ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold' : 'border-slate-200 hover:bg-slate-50'
+                    }`}>
+                      <input
+                        type="radio"
+                        name="metodoEnvio"
+                        value="whatsapp"
+                        checked={instructionsForm.metodo === 'whatsapp'}
+                        onChange={(e) => setInstructionsForm({ ...instructionsForm, metodo: e.target.value })}
+                        className="sr-only"
+                      />
+                      <MessageCircle size={14} className="text-emerald-600" />
+                      <span className="text-[11px]">WhatsApp</span>
+                    </label>
+
+                    <label className={`p-2.5 rounded-lg border text-xs font-medium cursor-pointer flex flex-col items-center gap-1 transition ${
+                      instructionsForm.metodo === 'correo' ? 'bg-blue-50 border-blue-300 text-blue-900 font-bold' : 'border-slate-200 hover:bg-slate-50'
+                    }`}>
+                      <input
+                        type="radio"
+                        name="metodoEnvio"
+                        value="correo"
+                        checked={instructionsForm.metodo === 'correo'}
+                        onChange={(e) => setInstructionsForm({ ...instructionsForm, metodo: e.target.value })}
+                        className="sr-only"
+                      />
+                      <Mail size={14} className="text-blue-600" />
+                      <span className="text-[11px]">Correo</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--border-color-light)]">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setInstructionsModalLead(null)}
+                  >
+                    Cerrar
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={sendingInstructions}
+                    className="bg-sky-600 hover:bg-sky-700 text-white flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <Send size={14} />
+                    <span>{sendingInstructions ? 'Enviando...' : 'Enviar Instrucciones'}</span>
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </div>
         )}
       </div>
     </AppLayout>

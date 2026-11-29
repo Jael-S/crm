@@ -5,6 +5,7 @@ import Card from '@/Shared/Card';
 import Button from '@/Shared/Button';
 import Badge from '@/Shared/Badge';
 import Modal from '@/Shared/Modal';
+import { toUrl } from '@/utils/asset';
 import {
   UserCheck,
   ArrowLeft,
@@ -627,7 +628,7 @@ export default function LeadsShow({
 
                       <div className="flex items-center gap-2 shrink-0">
                         <a
-                          href={comp.archivo_url}
+                          href={toUrl(comp.archivo_url)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 rounded-lg transition"

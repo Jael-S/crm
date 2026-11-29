@@ -38,12 +38,12 @@ export default function DashboardIndex({
 
   // Paleta Oficial UNEXO adaptada a los estilos del sistema (Tonalidades suaves y equilibradas)
   const etapaColores = {
-    1: { fill: '#64748b', bg: 'bg-slate-50/80 dark:bg-slate-800/40', text: 'text-slate-700 dark:text-slate-300 font-bold', border: 'border-slate-200 dark:border-slate-700' },
-    2: { fill: '#00b4d8', bg: 'bg-cyan-50 dark:bg-cyan-950/40', text: 'text-cyan-700 dark:text-cyan-300 font-bold', border: 'border-cyan-200 dark:border-cyan-800' },
-    3: { fill: '#0284c7', bg: 'bg-sky-50 dark:bg-sky-950/40', text: 'text-sky-700 dark:text-sky-300 font-bold', border: 'border-sky-200 dark:border-sky-800' },
-    4: { fill: '#f59e0b', bg: 'bg-amber-50 dark:bg-amber-950/40', text: 'text-amber-700 dark:text-amber-300 font-bold', border: 'border-amber-200 dark:border-amber-800' },
-    5: { fill: '#10b981', bg: 'bg-emerald-50 dark:bg-emerald-950/40', text: 'text-emerald-700 dark:text-emerald-300 font-bold', border: 'border-emerald-200 dark:border-emerald-800' },
-    6: { fill: '#e63946', bg: 'bg-rose-50 dark:bg-rose-950/40', text: 'text-rose-700 dark:text-rose-300 font-bold', border: 'border-rose-200 dark:border-rose-800' },
+    1: { fill: '#64748b', bg: 'bg-slate-200 dark:bg-slate-700/70', text: 'text-slate-800 dark:text-slate-100 font-bold', border: 'border-slate-300 dark:border-slate-600' },
+    2: { fill: '#00b4d8', bg: 'bg-cyan-100 dark:bg-cyan-900/60', text: 'text-cyan-800 dark:text-cyan-200 font-bold', border: 'border-cyan-300 dark:border-cyan-700' },
+    3: { fill: '#0284c7', bg: 'bg-sky-100 dark:bg-sky-900/60', text: 'text-sky-800 dark:text-sky-200 font-bold', border: 'border-sky-300 dark:border-sky-700' },
+    4: { fill: '#f59e0b', bg: 'bg-amber-100 dark:bg-amber-900/60', text: 'text-amber-800 dark:text-amber-200 font-bold', border: 'border-amber-300 dark:border-amber-700' },
+    5: { fill: '#10b981', bg: 'bg-emerald-100 dark:bg-emerald-900/60', text: 'text-emerald-800 dark:text-emerald-200 font-bold', border: 'border-emerald-300 dark:border-emerald-700' },
+    6: { fill: '#e63946', bg: 'bg-rose-100 dark:bg-rose-900/60', text: 'text-rose-800 dark:text-rose-200 font-bold', border: 'border-rose-300 dark:border-rose-700' },
   };
 
   const totalLeadsGlobal = Number(metricasGlobales?.total_leads || 0);
@@ -389,38 +389,38 @@ export default function DashboardIndex({
 
               {/* Métricas Resumen - Tonalidades equilibradas */}
               <div className="lg:col-span-4 space-y-3">
-                <Card className="p-4 bg-emerald-100/70 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800">
-                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                <Card className="p-4 bg-emerald-100 dark:bg-emerald-900/50 border border-emerald-300 dark:border-emerald-700">
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-900 dark:text-emerald-200">
                     Alumnos Matriculados
                   </span>
                   <div className="text-3xl font-black text-emerald-700 dark:text-emerald-200 mt-1">
                     {convertidosGlobal}
                   </div>
-                  <div className="text-xs font-bold text-emerald-800 mt-0.5">
+                  <div className="text-xs font-bold text-emerald-800 dark:text-emerald-300 mt-0.5">
                     {tasaConversionGlobal}% de conversión
                   </div>
                 </Card>
 
-                <Card className="p-4 bg-sky-100/70 dark:bg-sky-950/40 border border-sky-300 dark:border-sky-800">
-                  <span className="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300">
+                <Card className="p-4 bg-sky-100 dark:bg-sky-900/50 border border-sky-300 dark:border-sky-700">
+                  <span className="text-xs font-bold uppercase tracking-wider text-sky-900 dark:text-sky-200">
                     En Negociación
                   </span>
                   <div className="text-3xl font-black text-sky-700 dark:text-sky-200 mt-1">
                     {enProcesoGlobal}
                   </div>
-                  <div className="text-xs font-bold text-sky-800 mt-0.5">
+                  <div className="text-xs font-bold text-sky-800 dark:text-sky-300 mt-0.5">
                     Etapas 1 a 4 activas
                   </div>
                 </Card>
 
-                <Card className="p-4 bg-rose-100/70 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800">
-                  <span className="text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
+                <Card className="p-4 bg-rose-100 dark:bg-rose-900/50 border border-rose-300 dark:border-rose-700">
+                  <span className="text-xs font-bold uppercase tracking-wider text-rose-900 dark:text-rose-200">
                     Descartados
                   </span>
                   <div className="text-3xl font-black text-rose-700 dark:text-rose-200 mt-1">
                     {perdidosGlobal}
                   </div>
-                  <div className="text-xs font-bold text-rose-800 mt-0.5">
+                  <div className="text-xs font-bold text-rose-800 dark:text-rose-300 mt-0.5">
                     {tasaDesercionGlobal}% de deserción
                   </div>
                 </Card>

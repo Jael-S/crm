@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, usePage, router } from '@inertiajs/react';
+import { asset, toUrl } from '@/utils/asset';
 import {
   Users,
   UserCheck,
@@ -116,7 +117,7 @@ export default function AppLayout({ children, title, hideFlash = false }) {
     const timer = setTimeout(async () => {
       setSearchLoading(true);
       try {
-        const res = await fetch(`/busqueda-global?q=${encodeURIComponent(searchQuery)}`);
+        const res = await fetch(toUrl(`/busqueda-global?q=${encodeURIComponent(searchQuery)}`));
         if (res.ok) {
           const json = await res.json();
           setSearchResults(json.results || []);
@@ -145,7 +146,7 @@ export default function AppLayout({ children, title, hideFlash = false }) {
 
   const handleLogout = (e) => {
     e.preventDefault();
-    router.post('/logout');
+    router.post(toUrl('/logout'));
   };
 
   // --- 5. ESTRUCTURA DE NAVEGACIÓN LIMPIA SIN PESTAÑAS DUPLICADAS ---
@@ -188,7 +189,6 @@ export default function AppLayout({ children, title, hideFlash = false }) {
       title: 'MOTIVOS DE PÉRDIDA',
       items: [
         { name: 'Gestión de Motivos', href: '/motivos-perdida', icon: XCircle, roles: ['Administrador', 'Coordinador'] },
-        { name: 'Catálogo de Bajas', href: '/pipeline?etapa=6', icon: XCircle, roles: ['Administrador', 'Coordinador', 'Vendedor'] },
       ]
     },
     {
@@ -281,7 +281,7 @@ export default function AppLayout({ children, title, hideFlash = false }) {
           {/* Logo UNEXO en el Header */}
           <Link href="/dashboard" className="flex items-center gap-2 mr-1 sm:mr-3 shrink-0 group">
             <img
-              src="/images/unexo4.jpeg"
+              src={asset('/images/unexo4.jpeg')}
               alt="UNEXO"
               className="h-8 sm:h-9 w-auto rounded-lg object-contain shadow-xs group-hover:scale-105 transition-transform"
             />
@@ -551,7 +551,7 @@ export default function AppLayout({ children, title, hideFlash = false }) {
             />
             <div className="relative w-72 bg-[var(--bg-sidebar-header)] border-r border-[var(--border-sidebar-header)] text-white h-full p-5 shadow-2xl flex flex-col z-50 overflow-y-auto transition-colors duration-200">
               <div className="flex items-center gap-3 pb-4 border-b border-slate-800 mb-4">
-                <img src="/images/unexo4.jpeg" alt="Logo UNEXO" className="h-8 w-auto rounded-lg object-contain shadow-xs" />
+                <img src={asset('/images/unexo4.jpeg')} alt="Logo UNEXO" className="h-8 w-auto rounded-lg object-contain shadow-xs" />
                 <span className="font-bold text-sm tracking-wider">UNEXO CRM</span>
               </div>
               <div className="space-y-4 flex-1">

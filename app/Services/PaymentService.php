@@ -57,6 +57,7 @@ class PaymentService
             $tipoArchivo = in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'svg']) ? 'imagen' : 'pdf';
             $ruta = $archivo->store('comprobantes', 'public');
             $archivoUrl = '/storage/' . $ruta;
+            $this->sincronizarArchivoPublico($ruta);
         } elseif (is_string($archivo)) {
             $tipoArchivo = 'imagen';
             $archivoUrl = $archivo;
@@ -211,8 +212,44 @@ SVG;
         $cleanRef = preg_replace('/[^a-zA-Z0-9_-]/', '', $referencia);
         $fileName = 'comprobante_digital_' . strtolower($metodoUpper) . '_' . $cleanRef . '_' . time() . '.svg';
         Storage::disk('public')->put('comprobantes/' . $fileName, $svg);
+        $this->sincronizarArchivoPublico('comprobantes/' . $fileName);
 
         return '/storage/comprobantes/' . $fileName;
+    }
+
+    /**
+     * Sincroniza un archivo guardado hacia los directorios publicos espejo en Tecnoweb
+     */
+    protected function sincronizarArchivoPublico(string $subpath): void
+    {
+        try {
+            $source = storage_path('app/public/' . ltrim($subpath, '/'));
+            if (!file_exists($source)) {
+                return;
+            }
+
+            // 1. Espejo en public/storage de la aplicacion
+            $dest1 = public_path('storage/' . ltrim($subpath, '/'));
+            $dir1 = dirname($dest1);
+            if (!file_exists($dir1)) {
+                @mkdir($dir1, 0777, true);
+            }
+            @copy($source, $dest1);
+            @chmod($dest1, 0666);
+
+            // 2. Espejo en ~/proyecto2/storage si existe fisicamente
+            $dest2 = base_path('../../proyecto2/storage/' . ltrim($subpath, '/'));
+            $dir2 = dirname($dest2);
+            if (file_exists(base_path('../../proyecto2'))) {
+                if (!file_exists($dir2)) {
+                    @mkdir($dir2, 0777, true);
+                }
+                @copy($source, $dest2);
+                @chmod($dest2, 0666);
+            }
+        } catch (\Throwable $e) {
+            // Silencioso: no interrumpe el flujo si no hay permisos
+        }
     }
 
     /**

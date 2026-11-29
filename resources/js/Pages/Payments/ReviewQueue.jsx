@@ -4,6 +4,7 @@ import AppLayout from '@/Layouts/AppLayout';
 import Button from '@/Shared/Button';
 import Modal from '@/Shared/Modal';
 import PaymentUploadModal from '@/Shared/PaymentUploadModal';
+import { asset, toUrl } from '@/utils/asset';
 import {
   CheckCircle2,
   XCircle,
@@ -472,7 +473,7 @@ export default function ReviewQueue({
                                   title="Ver comprobante"
                                 >
                                   <img
-                                    src={c.archivo_url}
+                                    src={asset(c.archivo_url)}
                                     alt="Comprobante"
                                     className="w-full h-full object-cover"
                                     onError={(e) => {
@@ -504,7 +505,7 @@ export default function ReviewQueue({
                                   <span>Visualizar</span>
                                 </button>
                                 <a
-                                  href={c.archivo_url}
+                                  href={toUrl(c.archivo_url)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="text-[11px] text-slate-400 hover:text-slate-700 inline-flex items-center gap-1 mt-0.5"
@@ -667,7 +668,7 @@ export default function ReviewQueue({
           {previewComprobante?.tipo_archivo === 'imagen' ? (
             <div className="max-h-[70vh] overflow-auto rounded-xl border border-slate-200 bg-slate-100 flex items-center justify-center p-2">
               <img
-                src={previewComprobante.archivo_url}
+                src={asset(previewComprobante.archivo_url)}
                 alt="Comprobante"
                 className="max-w-full h-auto object-contain rounded-lg"
               />
@@ -677,7 +678,7 @@ export default function ReviewQueue({
               <FileText size={48} className="text-red-500 mx-auto" />
               <p className="text-sm font-semibold text-slate-700">Documento PDF</p>
               <a
-                href={previewComprobante?.archivo_url}
+                href={toUrl(previewComprobante?.archivo_url)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700"

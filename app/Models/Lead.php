@@ -18,6 +18,7 @@ class Lead extends Model
         'nombre',
         'telefono',
         'correo',
+        'token_seguimiento',
         'id_origen',
         'id_etapa',
         'id_vendedor',
@@ -33,6 +34,15 @@ class Lead extends Model
         'id_descuento',
         'created_by',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Lead $lead) {
+            if (empty($lead->token_seguimiento)) {
+                $lead->token_seguimiento = \Illuminate\Support\Str::random(48);
+            }
+        });
+    }
 
     protected function casts(): array
     {

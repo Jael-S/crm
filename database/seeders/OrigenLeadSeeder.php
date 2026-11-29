@@ -9,11 +9,13 @@ class OrigenLeadSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::table('origenes_lead')->insert([
+        DB::table('origenes_lead')->insertOrIgnore([
             ['id_origen' => 1, 'nombre' => 'Facebook'],
             ['id_origen' => 2, 'nombre' => 'WhatsApp'],
             ['id_origen' => 3, 'nombre' => 'Web'],
             ['id_origen' => 4, 'nombre' => 'Referido'],
+            ['id_origen' => 5, 'nombre' => 'LinkedIn'],
+            ['id_origen' => 13, 'nombre' => 'LinkedIn'],
         ]);
 
         if (DB::getDriverName() === 'pgsql') {

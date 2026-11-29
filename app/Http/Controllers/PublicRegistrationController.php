@@ -15,6 +15,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\LeadRegistradoMail;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -84,9 +86,10 @@ class PublicRegistrationController extends Controller
         ]);
 
         $asesorAsignado = null;
+        $leadCreadoOActualizado = null;
 
         try {
-            DB::transaction(function () use ($validated, &$asesorAsignado) {
+            DB::transaction(function () use ($validated, &$asesorAsignado, &$leadCreadoOActualizado) {
                 // 1. Obtener o crear canal de origen 'Web' (ID 3)
                 $origen = OrigenLead::where('nombre', 'ILIKE', 'Web')->first();
                 $idOrigen = $origen ? $origen->id_origen : 3;
@@ -110,6 +113,7 @@ class PublicRegistrationController extends Controller
                         'nombre' => $validated['nombre'],
                         'telefono' => $validated['telefono'],
                         'correo' => $validated['correo'] ?? null,
+                        'token_seguimiento' => \Illuminate\Support\Str::random(48),
                         'ciudad' => $validated['ciudad'],
                         'id_profesion' => $validated['id_profesion'] ?? null,
                         'id_origen' => $idOrigen,
@@ -124,19 +128,29 @@ class PublicRegistrationController extends Controller
                         'ciudad' => $validated['ciudad'] ?: $lead->ciudad,
                         'correo' => $validated['correo'] ?: $lead->correo,
                     ];
+                    if (empty($lead->token_seguimiento)) {
+                        $updateData['token_seguimiento'] = \Illuminate\Support\Str::random(48);
+                    }
                     if (!empty($validated['id_profesion'])) {
                         $updateData['id_profesion'] = $validated['id_profesion'];
                     }
                     $lead->update($updateData);
                 }
 
-                // 3. Registrar el Interés Académico
+                $leadCreadoOActualizado = $lead;
+
+                // 3. Registrar el Interés Académico respetando constraint chk_tipo_interes
                 $precio = !empty($validated['precio']) && $validated['precio'] > 0 ? (float) $validated['precio'] : 1200.00;
-                
+                $rawTipo = strtoupper($validated['tipo_item'] ?? 'PROGRAMA');
+                $tipo = ($rawTipo === 'MODULO' || $rawTipo === 'CURSO') ? 'MODULO' : 'PROGRAMA';
+                $idVersion = $tipo === 'PROGRAMA' ? ($validated['id_interes_externo'] ?? 1) : null;
+                $idModulo = $tipo === 'MODULO' ? ($validated['id_interes_externo'] ?? 1) : null;
+
                 LeadInteres::create([
                     'id_lead' => $lead->id_lead,
-                    'tipo' => $validated['tipo_item'] ?? 'PROGRAMA',
-                    'id_version_externo' => $validated['id_interes_externo'] ?? 1,
+                    'tipo' => $tipo,
+                    'id_version_externo' => $idVersion,
+                    'id_modulo_externo' => $idModulo,
                     'nombre_snapshot' => $validated['programa'],
                     'monto_pactado' => $precio,
                     'estado' => 'INTERESADO',
@@ -155,6 +169,20 @@ class PublicRegistrationController extends Controller
                     'created_at' => now(),
                 ]);
             });
+
+            // Enviar correo de confirmación de postulación con link directo al endpoint de seguimiento
+            if (!empty($leadCreadoOActualizado?->correo) && !empty($leadCreadoOActualizado?->token_seguimiento)) {
+                try {
+                    $urlSeguimiento = url('/estado/' . $leadCreadoOActualizado->token_seguimiento);
+                    Mail::to($leadCreadoOActualizado->correo)->send(new LeadRegistradoMail(
+                        $leadCreadoOActualizado,
+                        $urlSeguimiento,
+                        $validated['programa']
+                    ));
+                } catch (\Throwable $mailEx) {
+                    Log::warning("[REGISTRO-PUBLICO] No se pudo despachar email al prospecto: " . $mailEx->getMessage());
+                }
+            }
 
             return redirect()->back()->with([
                 'success' => '¡Tu postulación ha sido registrada con éxito en UNEXO FICCT! Tu solicitud ingresó a la plataforma y un asesor se pondrá en contacto contigo a la brevedad.',
